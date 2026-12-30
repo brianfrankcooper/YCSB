@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Copyright (c) 2015-2016 YCSB contributors. All rights reserved.
+Copyright (c) 2015-2026 YCSB contributors. All rights reserved.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you
 may not use this file except in compliance with the License. You
@@ -31,17 +31,46 @@ LICENSE file.
   <name>Tarantool DB Binding</name>
   <packaging>jar</packaging>
 
+  <properties>
+    <tarantool.slf4j.version>2.0.20</tarantool.slf4j.version>
+  </properties>
+
   <dependencies>
     <dependency>
-      <groupId>org.tarantool</groupId>
-      <artifactId>connector</artifactId>
+      <groupId>io.tarantool</groupId>
+      <artifactId>tarantool-core</artifactId>
       <version>${tarantool.version}</version>
+      <exclusions>
+        <!-- A test dependency that the SDK pom leaks into the compile scope. -->
+        <exclusion>
+          <groupId>org.testcontainers</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <!-- The root pom pins slf4j-api to 1.7, the SDK is built against 2.0. -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${tarantool.slf4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-simple</artifactId>
+      <version>${tarantool.slf4j.version}</version>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>site.ycsb</groupId>
       <artifactId>core</artifactId>
       <version>${project.version}</version>
       <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>4.12</version>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>

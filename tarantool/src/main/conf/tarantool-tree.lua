@@ -1,4 +1,4 @@
--- Copyright (c) 2015 YCSB contributors. All rights reserved.
+-- Copyright (c) 2015 - 2026 YCSB contributors. All rights reserved.
 --
 -- Licensed under the Apache License, Version 2.0 (the "License"); you
 -- may not use this file except in compliance with the License. You
@@ -14,14 +14,18 @@
 -- LICENSE file.
 
 box.cfg {
-   listen=3303,
-   logger="tarantool.log",
+   listen='127.0.0.1:3301',
+   log="tarantool.log",
    log_level=5,
-   logger_nonblock=true,
-   wal_mode="none",
    pid_file="tarantool.pid"
 }
 
-box.schema.space.create("ycsb", {id = 1024})
-box.space.ycsb:create_index('primary', {type = 'tree', parts = {1, 'STR'}})
-box.schema.user.grant('guest', 'read,write,execute', 'universe')
+local space = box.schema.space.create('ycsb', {
+   id = 1024,
+   format = {
+      {name = 'key', type = 'string'},
+      {name = 'fields', type = 'map'},
+   },
+})
+space:create_index('primary', {type = 'tree', parts = {'key'}})
+box.schema.user.grant('guest', 'read,write', 'space', 'ycsb')

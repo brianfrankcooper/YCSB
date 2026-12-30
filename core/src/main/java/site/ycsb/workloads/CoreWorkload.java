@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2010 Yahoo! Inc., Copyright (c) 2016-2020 YCSB contributors. All rights reserved.
+ * Copyright (c) 2010 Yahoo! Inc., Copyright (c) 2016-2026 YCSB contributors. All rights reserved.
  * <p>
  * Licensed under the Apache License, Version 2.0 (the "License"); you
  * may not use this file except in compliance with the License. You
@@ -625,10 +625,27 @@ public class CoreWorkload extends Workload {
     int keynum = keysequence.nextValue().intValue();
     String dbkey = CoreWorkload.buildKeyName(keynum, zeropadding, orderedinserts);
     HashMap<String, ByteIterator> values = buildValues(dbkey);
+    Map<String, byte[]> snapshot = null;
+    if (insertionRetryLimit > 0 && !dataintegrity) {
+      // Resetting a random iterator would generate different bytes on retry.
+      snapshot = new HashMap<>();
+      for (Map.Entry<String, ByteIterator> field : values.entrySet()) {
+        snapshot.put(field.getKey(), field.getValue().toArray());
+      }
+    }
 
     Status status;
     int numOfRetries = 0;
     do {
+      if (dataintegrity && numOfRetries > 0) {
+        // Recreate the strings without converting them to bytes.
+        values = buildValues(dbkey);
+      } else if (snapshot != null) {
+        values = new HashMap<>();
+        for (Map.Entry<String, byte[]> field : snapshot.entrySet()) {
+          values.put(field.getKey(), new ByteArrayByteIterator(field.getValue()));
+        }
+      }
       status = db.insert(table, dbkey, values);
       if (null != status && status.isOk()) {
         break;
@@ -825,9 +842,11 @@ public class CoreWorkload extends Workload {
 
     Vector<HashMap<String, ByteIterator>> scannedRecords = new Vector<HashMap<String, ByteIterator>>();
     long st = System.nanoTime();
-    db.scan(table, startkeyname, len, fields, scannedRecords);
+    Status status = db.scan(table, startkeyname, len, fields, scannedRecords);
     long en = System.nanoTime();
-    measurements.measure("SCAN-LATENCY-PER-RECORD", (int) ((en - st) / 1000 / scannedRecords.size()));
+    if (status != null && status.isOk() && !scannedRecords.isEmpty()) {
+      measurements.measure("SCAN-LATENCY-PER-RECORD", (int) ((en - st) / 1000 / scannedRecords.size()));
+    }
   }
 
   public void doTransactionUpdate(DB db) {
