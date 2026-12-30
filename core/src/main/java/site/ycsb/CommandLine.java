@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2010 Yahoo! Inc. All rights reserved.
+ * Copyright (c) 2010 Yahoo! Inc., 2026 YCSB contributors. All rights reserved.
  * <p>
  * Licensed under the Apache License, Version 2.0 (the "License"); you
  * may not use this file except in compliance with the License. You
@@ -23,6 +23,7 @@ import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.util.*;
 
 /**
@@ -102,22 +103,31 @@ public final class CommandLine {
       System.exit(0);
     }
 
+    try {
+      runCommands(db, table);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    } finally {
+      try {
+        db.cleanup();
+      } catch (DBException e) {
+        e.printStackTrace();
+      }
+    }
+  }
+
+  private static void runCommands(DB db, String table) throws IOException {
     System.out.println("Connected.");
 
-    //main loop
     BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
 
     for (;;) {
       //get user input
       System.out.print("> ");
 
-      String input = null;
-
-      try {
-        input = br.readLine();
-      } catch (IOException e) {
-        e.printStackTrace();
-        System.exit(1);
+      String input = br.readLine();
+      if (input == null || input.equals("quit")) {
+        break;
       }
 
       if (input.compareTo("") == 0) {
@@ -127,10 +137,6 @@ public final class CommandLine {
       if (input.compareTo("help") == 0) {
         help();
         continue;
-      }
-
-      if (input.compareTo("quit") == 0) {
-        break;
       }
 
       String[] tokens = input.split(" ");
